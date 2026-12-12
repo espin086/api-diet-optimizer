@@ -10,7 +10,7 @@ All notable changes to this project are recorded here. The format follows
 
 The project moves onto [project-template](https://github.com/espin086/project-template) and the
 Python package is renamed `stigler`. The HTTP contract of `POST /optimize` and `GET /health` is
-unchanged, and the GKE deployment keeps working without chart changes (#10).
+unchanged. The GKE deployment is replaced by a Docker Hub image (#10).
 
 ### Added
 
@@ -27,7 +27,7 @@ unchanged, and the GKE deployment keeps working without chart changes (#10).
 - Settings `STIGLER_TIME_LIMIT`, `STIGLER_MAX_FOODS` and `STIGLER_CORS_ORIGINS`.
 - OpenTelemetry traces and metrics on every surface, off until an OTLP endpoint is set.
 - Documentation: `docs/MODEL.md` (formulation, units, history, references), `docs/API.md`,
-  a rewritten README and QUICKSTART, and updated `docs/DEPLOYMENT.md`.
+  and a rewritten README and QUICKSTART.
 - Template tooling: uv with a committed lock, ruff, strict mypy, pre-commit, CI with a quickstart
   job, CodeQL, OpenSSF Scorecard, PR gates, release workflow, weekly template sync, and the Claude
   and Codex agent harness.
@@ -44,10 +44,10 @@ unchanged, and the GKE deployment keeps working without chart changes (#10).
   `STIGLER_CORS_ORIGINS` (default `*`, as before).
 - The container runs as a non-root user from a multi-stage uv build; its default command is
   `stigler serve --host 0.0.0.0 --port 8000`.
-- The build-and-push workflow becomes `deploy-gke.yml`, with actions pinned by commit SHA and a
-  smoke test of the image before it is pushed. It skips itself when GCP secrets are absent.
-- Terraform, Crossplane and Argo CD files move under `deploy/`. The Helm chart stays at
-  `helm/diet-optimizer`, the path the live Argo CD Application watches.
+- Delivery is a Docker Hub image instead of a GKE deployment: `docker-publish.yml` smoke-tests the
+  image, then pushes `latest`, `sha-<commit>` and the version (once) for linux/amd64 and
+  linux/arm64 on every merge to `main` that changes the package. It skips itself until the
+  `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are set.
 
 ### Fixed
 
@@ -58,6 +58,8 @@ unchanged, and the GKE deployment keeps working without chart changes (#10).
 
 ### Removed
 
+- The GKE deployment: the Helm chart, Terraform, Crossplane and Argo CD files, the build-and-push
+  workflow and `docs/DEPLOYMENT.md`. They remain in the history at commit `1d85b10`.
 - `app/` (replaced by `src/stigler/`), `example_usage.py` (replaced by `stigler example` and
   `GET /example`), `PROMPT.md`, `NUTRIENT_UPDATE_SUMMARY.md`, the committed `openapi.json` (served
   live at `/openapi.json`), `docker-compose.yml` (now `compose.yaml`) and the Poetry files.

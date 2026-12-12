@@ -28,11 +28,11 @@ harness; this repository did not.
   endpoints `GET /example`, `GET /nutrients`, `GET /healthz`, `GET /version`.
 - Template tooling: uv lock, ruff, strict mypy, pre-commit, CI, CodeQL, PR gates, release,
   template sync, Claude and Codex harness.
-- Deployment continuity: the image's default command serves the API on 0.0.0.0:8000, the chart
-  stays at `helm/diet-optimizer`, and the build-and-push workflow is kept as `deploy-gke.yml`.
-  Terraform, Crossplane and Argo CD files move to `deploy/`.
+- Delivery: the GKE deployment (Helm, Terraform, Crossplane, Argo CD, build-and-push workflow) is
+  removed at the owner's request. `docker-publish.yml` publishes a multi-arch image to Docker Hub
+  on merge to `main`; its default command serves the API on 0.0.0.0:8000.
 - Documentation: README to the template's README standard, QUICKSTART tested in CI,
-  `docs/MODEL.md`, `docs/API.md`, updated `docs/DEPLOYMENT.md` and `docs/MCP.md`.
+  `docs/MODEL.md`, `docs/API.md`, updated `docs/MCP.md` and `docs/RELEASING.md`.
 
 ## Decisions
 
@@ -51,7 +51,8 @@ harness; this repository did not.
 
 - Packaging the MCP server for one-step install in Claude, and secret handling: #11.
 - Shadow prices (dual values), integer servings, food databases, or any change to the model.
-- Renaming the GitHub repository or the Helm chart, or changing the cluster.
+- Renaming the GitHub repository, hosting the API, or tearing down the existing GKE cluster.
+- PyPI publishing: `release.yml` stays off until `RELEASE_ENABLED` is set.
 
 ## Context lake
 

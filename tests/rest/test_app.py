@@ -94,7 +94,7 @@ def test_value_error_from_the_library_is_422(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_health_keeps_the_original_shape() -> None:
-    """Scenario: GET /health answers the Helm probes with status healthy."""
+    """Scenario: GET /health answers with status healthy and the version."""
     response = _client().get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"

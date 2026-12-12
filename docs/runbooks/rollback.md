@@ -2,10 +2,9 @@
 
 **Last exercised:** not yet exercised in this repository (inherited from project-template)
 
-Scope: returning a local checkout or the container image to the previous version. On GKE, roll
-back by reverting the `ci(deploy): roll diet-optimizer to <sha>` commit on `main` (a pull request
-that restores the previous `tag` in `helm/diet-optimizer/values-prod.yaml`); Argo CD then syncs the
-previous image. See [DEPLOYMENT.md](../DEPLOYMENT.md).
+Scope: returning a local checkout or the container image to the previous version. Every Docker
+Hub push also carries a `sha-<commit>` tag, so a previous image can be run by that tag, and a
+reverted commit on `main` republishes `latest`.
 
 ## Symptom
 

@@ -12,7 +12,6 @@ repos:
       - id: check-toml
       - id: check-yaml
         args: [--allow-multiple-documents]
-        exclude: ^helm/.*/templates/  # Go templates, not YAML until Helm renders them
       - id: detect-private-key
       - id: end-of-file-fixer
         exclude: ^context-lake/

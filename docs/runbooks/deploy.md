@@ -2,10 +2,9 @@
 
 **Last exercised:** not yet exercised in this repository (inherited from project-template)
 
-Scope: running the application locally or in the container image. Production runs on GKE and
-deploys itself: merging to `main` runs `.github/workflows/deploy-gke.yml`, which pushes the image
-and commits its tag to `helm/diet-optimizer/values-prod.yaml`, and Argo CD syncs the cluster. For
-that path, the setup and the checks are in [DEPLOYMENT.md](../DEPLOYMENT.md).
+Scope: running the application locally or from the container image. There is no hosted
+deployment. Merging to `main` publishes the image to Docker Hub
+(`.github/workflows/docker-publish.yml`); anyone runs it with `docker run -p 8000:8000`.
 
 ## Symptom
 

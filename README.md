@@ -30,7 +30,7 @@ reachable from a script, a terminal, an HTTP client or an AI assistant.
 | Price the cheapest adequate diet from foods you can buy | The optimal grams of each food, the daily cost and every nutrient total next to its bounds |
 | Know when your targets cannot all be met | Status `infeasible` instead of a misleading near-answer, so you know to widen a bound or add a food |
 | Avoid unit mistakes | A nutrient catalog with the unit of every value, and validation that refuses a ceiling below its floor |
-| Call it from a service | An HTTP API (`POST /optimize`) with OpenAPI docs, already deployed on GKE through Helm and Argo CD |
+| Call it from a service | An HTTP API (`POST /optimize`) with OpenAPI docs, in one `docker run` from Docker Hub |
 | Ask Claude or another assistant to plan a budget diet | An MCP server with three tools: `optimize_diet`, `list_nutrients` and `example_request` |
 | Teach or study linear programming | A short, cited write-up of the model in [docs/MODEL.md](docs/MODEL.md) and a library you can import |
 
@@ -96,7 +96,6 @@ are thin adapters over the same public API, so every surface returns the same an
 ![Typer](https://img.shields.io/badge/Typer-000000?logo=typer&logoColor=white)
 ![Textual](https://img.shields.io/badge/Textual-3F4FD9)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Terraform](https://img.shields.io/badge/Terraform-844FBA?logo=terraform&logoColor=white)
 ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-425CC7?logo=opentelemetry&logoColor=white)
 ![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)
 ![pre-commit](https://img.shields.io/badge/pre--commit-FAB040?logo=pre-commit&logoColor=black)
@@ -105,9 +104,10 @@ are thin adapters over the same public API, so every surface returns the same an
 
 ## Status and roadmap
 
-In use: the HTTP API runs on GKE (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Version 0.2.0 moved
-the project onto [project-template](https://github.com/espin086/project-template) and kept the
-`POST /optimize` and `GET /health` contracts unchanged. Next:
+In development. Version 0.2.0 moved the project onto
+[project-template](https://github.com/espin086/project-template), kept the `POST /optimize` and
+`GET /health` contracts unchanged, and replaced the GKE deployment with a Docker Hub image: there is
+no hosted instance, so run it locally or in your own container platform. Next:
 
 - **Installable in Claude** ([#11](https://github.com/espin086/api-diet-optimizer/issues/11)): a
   one-step install of the MCP server in Claude Desktop and Claude Code, asking for any API key
@@ -138,7 +138,7 @@ Run from a checkout after `make install`.
 | `POST /optimize` | Solve a request; the body is an `OptimizationRequest` (see `GET /example`) |
 | `GET /example` | A complete, feasible request to edit |
 | `GET /nutrients` | The 19 nutrients, in solver order, with units |
-| `GET /health`, `GET /healthz` | Health probes (the Helm chart uses `/health`) |
+| `GET /health`, `GET /healthz` | Health probes |
 | `GET /version`, `GET /` | Version and service information |
 
 Status codes: 200 with `status` `optimal` or `infeasible`; 422 for a request that fails validation;
@@ -164,10 +164,11 @@ all three. Without an extra the command exits 3 and prints the install line.
 | uv tool, from GitHub | `uv tool install "stigler[all] @ git+https://github.com/espin086/api-diet-optimizer"` | now |
 | uvx, no install | `uvx --from "stigler[mcp] @ git+https://github.com/espin086/api-diet-optimizer" stigler mcp` | now |
 | pip, from GitHub | `pip install "stigler[all] @ git+https://github.com/espin086/api-diet-optimizer"` | now |
+| Docker, from Docker Hub | `docker run --rm -p 8000:8000 espin086/stigler` | after the first merge with Docker Hub secrets set |
 | Docker, built locally | `docker build -t stigler . && docker run --rm -p 8000:8000 stigler` | now |
 | uv tool or pip, from PyPI | `uv tool install "stigler[all]"` | after the first PyPI release |
 | Homebrew | `brew install espin086/tap/stigler` | after a release with `BREW_TAP` set |
-| Docker, from a registry | `docker run --rm espin086/stigler --version` | after a release with registry secrets set |
+| Docker, version tag | `docker run --rm espin086/stigler:0.2.0 --version` | after the first merge with Docker Hub secrets set |
 
 ### Layout
 
@@ -175,8 +176,6 @@ all three. Without an extra the command exits 3 and prints the install line.
 src/stigler/      core/ (nutrients, models, solver, example: pure)  cli/ rest/ mcp_server/ tui/ (adapters)
                   report.py (shared layout)  settings.py (environment)  telemetry.py  __about__.py
 tests/            core known answers, every adapter, architecture rules, packaging, release and gates
-helm/             the chart Argo CD deploys (path is watched by the live Application; do not move)
-deploy/           terraform/, crossplane/, argocd/ for the GKE environment (docs/DEPLOYMENT.md)
 openspec/         change folders: what each change promises and the tests that prove it
 docs/             MODEL, API, DEPLOYMENT, MCP, TUI, OBSERVABILITY, RELEASING, runbooks/
 .claude/ .codex/  agent rules, hooks and skills shared with project-template (docs/HARNESS.md)
@@ -193,7 +192,7 @@ project-template, and `.templatesyncignore` keeps this project's own files out o
 ### Read next
 
 [QUICKSTART](QUICKSTART.md), [MODEL](docs/MODEL.md), [API](docs/API.md),
-[DEPLOYMENT](docs/DEPLOYMENT.md), [MCP](docs/MCP.md), [runbooks](docs/runbooks/README.md),
+[RELEASING](docs/RELEASING.md), [MCP](docs/MCP.md), [runbooks](docs/runbooks/README.md),
 [CHANGELOG](CHANGELOG.md), [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md).
 
 ## License

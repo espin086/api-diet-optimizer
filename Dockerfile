@@ -34,8 +34,8 @@ USER 10001:10001
 WORKDIR /home/app
 EXPOSE 8000
 ENTRYPOINT ["stigler"]
-# The image's job in production is the HTTP API: the Helm chart in helm/diet-optimizer runs it
-# with no args and probes /health on 8000. `docker run <image> --version` still smoke-tests.
+# The published image's job is the HTTP API: `docker run -p 8000:8000 <image>` serves it.
+# Any CLI command still works: `docker run --rm <image> --version`, `... optimize`.
 CMD ["serve", "--host", "0.0.0.0", "--port", "8000"]
 
 LABEL org.opencontainers.image.source="https://github.com/espin086/api-diet-optimizer" \

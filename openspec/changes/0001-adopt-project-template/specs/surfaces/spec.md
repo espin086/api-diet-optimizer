@@ -19,7 +19,7 @@ api-diet-optimizer service.
 - **WHEN** the request has more foods than `STIGLER_MAX_FOODS`
 - **THEN** the response SHALL be 400 with `error` `optimization_error`, a `message` and `details`
 
-#### Scenario: GET /health answers the Helm probes with status healthy
+#### Scenario: GET /health answers with status healthy and the version
 - **WHEN** `/health` is requested
 - **THEN** the response SHALL be 200 with `status` `healthy` and the package version
 

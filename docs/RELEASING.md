@@ -2,6 +2,30 @@
 
 Releases are version-gated pushes to `main`. There is no release branch and no manual upload.
 
+## Docker Hub image: how stigler ships today
+
+`.github/workflows/docker-publish.yml` publishes the image on every merge to `main` that changes
+`src/`, `Dockerfile`, `pyproject.toml` or `uv.lock`. It needs no version bump.
+
+1. On hub.docker.com, create the repository `espin086/stigler` (public is free), then under
+   Account settings, Personal access tokens, create a token with read and write scope.
+2. In GitHub, Settings, Secrets and variables, Actions: add the secrets `DOCKERHUB_USERNAME` and
+   `DOCKERHUB_TOKEN`. If the image should live elsewhere, add the variable
+   `DOCKERHUB_REPOSITORY` (for example `yourname/stigler`).
+3. Merge to `main`, or run the workflow by hand from the Actions tab.
+
+Each run builds the image, checks that `--version`, `/health` and `POST /optimize` work, then
+pushes `latest`, `sha-<commit>` and the version from `src/stigler/__about__.py` for linux/amd64
+and linux/arm64. A version tag is pushed once and never overwritten: bump `__about__.py` (with
+its CHANGELOG section) to publish a new one. Until the secrets exist the workflow logs a notice
+and publishes nothing.
+
+Run it: `docker run --rm -p 8000:8000 espin086/stigler`, then open http://127.0.0.1:8000/docs.
+
+The rest of this page is the template's PyPI pipeline (`release.yml`). It stays off until the
+repository variable `RELEASE_ENABLED` is set, so it never runs alongside the Docker Hub workflow
+by accident.
+
 ## Every release
 
 1. Bump `__version__` in `src/stigler/__about__.py` (SemVer: `1.2.3`, `1.2.3rc1`,

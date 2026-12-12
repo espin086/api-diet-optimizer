@@ -1,0 +1,104 @@
+# Publish the image to Docker Hub on every push to main that changes the package or the image.
+#
+# Tags: `latest`, `sha-<short>`, and the version from src/stigler/__about__.py the first time that
+# version is pushed (a version tag is never overwritten). Builds linux/amd64 and linux/arm64, and
+# smoke-tests the image before pushing. The image serves the HTTP API by default:
+#   docker run --rm -p 8000:8000 <image>
+#
+# One-time setup (docs/RELEASING.md): repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+# (a Docker Hub access token with read and write scope). Optional repository variable
+# DOCKERHUB_REPOSITORY, default espin086/stigler. Skips itself when the secrets are absent.
+name: Publish to Docker Hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ vars.DOCKERHUB_REPOSITORY || 'espin086/stigler' }}
+      HAS_CREDENTIALS: ${{ secrets.DOCKERHUB_TOKEN != '' && secrets.DOCKERHUB_USERNAME != '' }}
+    steps:
+      - name: Skip when Docker Hub is not configured
+        if: env.HAS_CREDENTIALS != 'true'
+        run: echo "::notice::DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set; nothing to publish."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.HAS_CREDENTIALS == 'true'
+
+      - name: Read the version
+        id: version
+        if: env.HAS_CREDENTIALS == 'true'
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/stigler/__about__.py)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+        if: env.HAS_CREDENTIALS == 'true'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        if: env.HAS_CREDENTIALS == 'true'
+
+      - name: Log in to Docker Hub
+        if: env.HAS_CREDENTIALS == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Smoke-test the image
+        if: env.HAS_CREDENTIALS == 'true'
+        run: |
+          docker build -t stigler:smoke .
+          docker run --rm stigler:smoke --version
+          docker run -d --rm --name smoke -p 127.0.0.1:8000:8000 stigler:smoke
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -s http://127.0.0.1:8000/example \
+            | curl -s -X POST http://127.0.0.1:8000/optimize -H 'content-type: application/json' -d @- \
+            | grep -q '"status":"optimal"'
+          docker stop smoke
+
+      - name: Choose tags
+        id: tags
+        if: env.HAS_CREDENTIALS == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHORT_SHA: ${{ steps.version.outputs.short_sha }}
+        run: |
+          tags="$IMAGE:latest,$IMAGE:sha-$SHORT_SHA"
+          if docker manifest inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            echo "::notice::$IMAGE:$VERSION already exists; pushing latest and sha-$SHORT_SHA only."
+          else
+            tags="$tags,$IMAGE:$VERSION"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        if: env.HAS_CREDENTIALS == 'true'
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Rebuild the runtime stage so its `apt-get upgrade` picks up new Debian patches.
+          no-cache-filters: runtime

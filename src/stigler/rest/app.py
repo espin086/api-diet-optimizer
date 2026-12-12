@@ -1,7 +1,7 @@
 """FastAPI adapter. Import creates no app and opens no socket; call ``create_app()``.
 
 ``POST /optimize`` and ``GET /health`` keep the request and response shapes of the original
-api-diet-optimizer service, so existing clients and the Helm chart's probes need no change.
+api-diet-optimizer service, so existing clients need no change.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def _routes(config: settings.Settings) -> APIRouter:
 
     @router.get("/health", summary="Health check", tags=["operations"])
     def health() -> HealthCheckResponse:
-        """Readiness and liveness probe used by the Helm chart."""
+        """Health probe: status, version and a message."""
         return HealthCheckResponse(status="healthy", version=__version__, message="stigler is up")
 
     @router.get("/healthz", summary="Liveness probe", tags=["operations"])

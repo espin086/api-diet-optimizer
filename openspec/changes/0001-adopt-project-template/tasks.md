@@ -25,8 +25,8 @@
 
 - [x] **C1. Template tooling** (uv lock, ruff, mypy, pre-commit, CI, gates, release, harness);
       test: `tests/architecture/test_deployment_files.py`, `tests/test_pr_gates.py`.
-- [x] **C2. Deployment continuity**: image default command, `deploy-gke.yml`, `deploy/` move;
-      test: `tests/architecture/test_deployment_files.py`, image smoke test in CI.
+- [x] **C2. Docker Hub delivery**: image default command, `docker-publish.yml`, GKE files removed;
+      test: `tests/architecture/test_deployment_files.py`, CI `docker` job, smoke test in the workflow.
 - [x] **C3. Documentation**: README, QUICKSTART, MODEL, API, DEPLOYMENT, MCP, CHANGELOG;
       test: `tests/test_readme.py`, `tests/test_docs.py`, CI `quickstart` job.
 - [x] **C4. Remove stale files**: `app/`, `example_usage.py`, `PROMPT.md`,

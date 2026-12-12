@@ -62,5 +62,5 @@ The pre-existing foundation PR is bootstrap work, not proof of retroactive compl
 ## Releasing
 
 Use [release setup](docs/RELEASING.md). Publishing credentials and switches must be configured
-before merging a version bump can publish. Production deploys are separate and automatic on merge
-to `main`; see [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+before merging a version bump can publish. The Docker Hub image is separate: every merge to `main`
+that changes the package publishes it (`.github/workflows/docker-publish.yml`).
