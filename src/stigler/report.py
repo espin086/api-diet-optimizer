@@ -95,7 +95,8 @@ def _table(title: str, headers: tuple[str, ...], rows: list[tuple[str, ...]]) ->
 
 def rich_report(result: OptimizationResult, request: OptimizationRequest) -> Group:
     """The result as Rich tables, for the CLI."""
-    parts: list[Table | Text] = [Text(headline(result), style="bold")]
+    # Plain on purpose: scripts read this first line, and FORCE_COLOR must not wrap it in escapes.
+    parts: list[Table | Text] = [Text(headline(result))]
     if result.status == "optimal":
         parts.append(_table("Diet", FOOD_HEADERS, list(food_rows(result))))
         parts.append(_table("Nutrients", NUTRIENT_HEADERS, list(nutrient_rows(result, request))))
