@@ -1,7 +1,8 @@
 """A built-in example request: common foods against adult Dietary Reference Intakes.
 
-Nutrient values are rounded from USDA FoodData Central (SR Legacy) entries for the named foods;
-prices are illustrative US grocery prices per 100 g. Bounds are the RDA or AI (floor) and the
+Nutrient values are rounded approximations of USDA FoodData Central entries for the named foods
+(chicken and salmon keep the original project's sample values); prices are illustrative US
+grocery prices per 100 g. Check values against FoodData Central before relying on them. Bounds are the RDA or AI (floor) and the
 tolerable upper intake level (ceiling) for a man aged 31 to 50, from the National Academies'
 DRI tables, with 2,000 to 2,600 kcal of energy. The example exists to demonstrate and test the
 optimizer; it is not dietary advice.
