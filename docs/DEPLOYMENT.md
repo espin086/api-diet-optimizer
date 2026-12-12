@@ -1,4 +1,18 @@
-# Diet Optimizer - GKE Autopilot Deployment
+# GKE Autopilot deployment
+
+How the `stigler` HTTP API runs in production. Where things live:
+
+| Path | What it is |
+|---|---|
+| `helm/diet-optimizer/` | The chart. The Argo CD Application watches this path on `main`, so it stays here |
+| `deploy/argocd/application.yaml` | The Argo CD Application (applied once, by hand) |
+| `deploy/terraform/` | Cluster, IAM, Workload Identity Federation, and Helm releases of Crossplane, KEDA and Argo CD |
+| `deploy/crossplane/` | Static IP and Artifact Registry, managed from the cluster |
+| `.github/workflows/deploy-gke.yml` | Build, push and roll out on every push to `main` that changes the package |
+
+The image's default command is `stigler serve --host 0.0.0.0 --port 8000`, and the chart probes
+`GET /health` on port 8000, so the chart needs no command or args.
+
 
 ## Architecture Overview
 
@@ -55,8 +69,8 @@ sequenceDiagram
     participant Argo as Argo CD
     participant GKE as GKE Cluster
 
-    Dev->>GH: Push Python/Dockerfile change
-    GH->>GHA: Trigger CI workflow
+    Dev->>GH: Merge a change to src/, Dockerfile, pyproject.toml or uv.lock
+    GH->>GHA: Trigger deploy-gke.yml
     GHA->>GHA: Authenticate via WIF (OIDC)
     GHA->>AR: Build & push Docker image (SHA tag)
     GHA->>GH: Commit updated values-prod.yaml tag
@@ -125,7 +139,7 @@ stateDiagram-v2
 ### 1. Configure Terraform
 
 ```bash
-cd terraform
+cd deploy/terraform
 cp terraform.tfvars.example terraform.tfvars
 # Edit terraform.tfvars with your GCP project ID and GitHub info
 ```
@@ -192,14 +206,14 @@ kubectl -n keda patch svc keda-http-addon-interceptor-proxy \
 
 ```bash
 REGISTRY_URL=<region>-docker.pkg.dev/<project>/<repo>
-docker build -t $REGISTRY_URL/diet-optimizer:latest .
+docker build -t $REGISTRY_URL/diet-optimizer:latest .   # from the repository root
 docker push $REGISTRY_URL/diet-optimizer:latest
 ```
 
 ### 9. Deploy Argo CD Application
 
 ```bash
-kubectl apply -f argocd/application.yaml
+kubectl apply -f deploy/argocd/application.yaml
 ```
 
 ### 10. Configure GitHub Secrets
@@ -236,9 +250,10 @@ kubectl get address.compute.gcp.upbound.io/diet-optimizer-ip
 curl http://<STATIC_IP>/health
 
 # Test optimization endpoint
+curl -s http://<STATIC_IP>/example > request.json
 curl -X POST http://<STATIC_IP>/optimize \
   -H 'Content-Type: application/json' \
-  -d @example_request.json
+  -d @request.json
 
 # Test scale-to-zero (wait 5+ minutes with no traffic)
 kubectl get pods -n diet-optimizer  # Should show 0 pods
