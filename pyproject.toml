@@ -1,50 +1,127 @@
-[tool.poetry]
-name = "api-diet-optimizer"
-version = "0.1.0"
-description = "FastAPI implementation of the diet optimization problem using linear programming"
-authors = ["Diet Optimizer Team <team@dietoptimizer.com>"]
-readme = "README.md"
-packages = [{include = "app"}]
-
-[tool.poetry.dependencies]
-python = "^3.11"
-fastapi = "^0.104.0"
-uvicorn = {extras = ["standard"], version = "^0.24.0"}
-pydantic = "^2.4.0"
-scipy = "1.16.0"
-numpy = "^1.24.0"
-pydantic-settings = "^2.0.0"
-requests = "^2.32.4"
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^7.4.0"
-pytest-asyncio = "^0.21.0"
-httpx = "^0.25.0"
-black = "^23.9.0"
-isort = "^5.12.0"
-mypy = "^1.6.0"
-flake8 = "^6.1.0"
-pytest-cov = "^4.1.0"
-
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
-[tool.black]
-line-length = 88
-target-version = ['py311']
+[project]
+name = "stigler"
+dynamic = ["version"]
+description = "Minimum-cost diet optimizer: the Stigler diet problem as a linear program, as a library, CLI, HTTP API, MCP server and terminal UI."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "JJ Espinoza" }]
+keywords = ["diet-problem", "linear-programming", "optimization", "nutrition", "operations-research", "mcp"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
 
-[tool.isort]
-profile = "black"
-multi_line_output = 3
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.7",
+  "pydantic>=2.7",
+  "numpy>=1.26",
+  "scipy>=1.13",
+]
 
-[tool.mypy]
-python_version = "3.11"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = true
+[project.optional-dependencies]
+api = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+]
+mcp = [
+  "mcp>=2.0",
+]
+tui = [
+  "textual>=8.2",
+]
+otel = [
+  "opentelemetry-api>=1.45",
+  "opentelemetry-sdk>=1.45",
+  "opentelemetry-exporter-otlp>=1.45",
+  "opentelemetry-instrumentation-fastapi>=0.66b0",
+]
+all = [
+  "stigler[api,mcp,otel,tui]",
+]
+
+[dependency-groups]
+dev = [
+  "hatchling>=1.27",
+  "httpx2>=2.0",
+  "pytest>=9.1.1",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.16.9",
+  "mypy>=2.3.1",
+  "pip-audit>=2.10.1",
+  "pre-commit>=4.6.2",
+  "twine>=6.1",
+]
+
+[project.scripts]
+stigler = "stigler.cli.main:app"
+
+[project.urls]
+Homepage = "https://github.com/espin086/api-diet-optimizer"
+Issues = "https://github.com/espin086/api-diet-optimizer/issues"
+Changelog = "https://github.com/espin086/api-diet-optimizer/blob/main/CHANGELOG.md"
+Source = "https://github.com/espin086/api-diet-optimizer"
+
+[tool.hatch.version]
+path = "src/stigler/__about__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stigler"]
+
+[tool.hatch.build.targets.sdist]
+# The context lake is design history, not distributable code.
+exclude = ["context-lake", ".claude", ".agents", ".codex", "site", "templates", "openspec", ".github", "docs", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_files = ["test_*.py"]
-addopts = "--cov=app --cov-report=html --cov-report=term-missing"
+addopts = "-q --strict-markers"
+markers = [
+  "network: test requires live network access (deselect with '-m \"not network\"')",
+]
+
+[tool.coverage.run]
+source = ["stigler"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+  "\\.\\.\\.",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.md", "context-lake"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
+"src/stigler/core/examples.py" = ["E501"]  # a data table: one food per line reads best
+".github/scripts/**" = ["S310"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["stigler"]
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*"]
+ignore_missing_imports = true
